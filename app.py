@@ -64,10 +64,19 @@ if cat_cols_to_plot:
 
 st.header('2. Важность признаков на основе весов модели')
 
-if hasattr(model, 'coef_'):
+if hasattr(model, 'best_estimator_'):
+    coef = model.best_estimator_.coef_
+elif hasattr(model, 'steps'):
+    coef = model.steps[-1][1].coef_
+elif hasattr(model, 'coef_'):
+    coef = model.coef_
+else:
+    coef = None
+    
+if coef is not None:
     weights = pd.DataFrame({
         'Feature': expected_columns,
-        'Weight': model.coef_
+        'Weight': coef
     })
     weights['AbsWeight'] = weights['Weight'].abs()
     weights = weights.sort_values(by='AbsWeight', ascending=False).head(15)
@@ -77,7 +86,7 @@ if hasattr(model, 'coef_'):
     plt.title('Топ-15 самых важных признаков')
     st.pyplot(fig_w)
 else:
-    st.info('Модель не имеет атрибута coef_.')
+    st.info('Не удалось извлечь веса из модели.')
 
 st.header('3. Предсказание цены')
 
