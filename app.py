@@ -7,7 +7,7 @@ import seaborn as sns
 
 @st.cache_resource
 def load_artifacts():
-    with open('model_artifacts.pkl', 'rb') as f:
+    with open('model.pkl', 'rb') as f:
         artifacts = pickle.load(f)
     return artifacts['model'], artifacts['scaler'], artifacts['columns']
 
