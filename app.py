@@ -13,7 +13,7 @@ def load_artifacts():
 
 @st.cache_data
 def load_data():
-    df = pd.read_csv('car_train.csv')
+    df = pd.read_csv('df_train.csv')
     return df
 
 model, scaler, expected_columns = load_artifacts()
