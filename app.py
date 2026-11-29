@@ -87,7 +87,7 @@ if uploaded_file is not None:
         
         st.success('Модель обучена на загруженных данных!')
         col_m1, col_m2 = st.columns(2)
-        col_m1.metric('R²', f'{r2:.3f}')
+        col_m1.metric('Коэффициент детерминации', f'{r2:.3f}')
         col_m2.metric('MSE', f'{mse:,.0f}')
         
         st.header('4. Важность признаков')
