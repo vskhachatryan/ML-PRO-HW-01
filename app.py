@@ -55,9 +55,10 @@ if uploaded_file is not None:
             new_feature = (
                 df['torque'].astype(str)
                 .str.replace('at', '@', regex=True)
-                .str.replace(r'[^0-9/@.\—]', '', regex=True)
+                # Исправлено регулярное выражение: экранируем дефис внутри квадратных скобок или ставим его в конец
+                .str.replace(r'[^0-9/@.\-]', '', regex=True) 
                 .str.replace(',', '.', regex=True)
-                .str.extract(r'([\d.]+)\s*[@/\—]\s*([\d.]+)')
+                .str.extract(r'([\d.]+)\s*[@/\-]\s*([\d.]+)')
             )
             df['torque'] = pd.to_numeric(new_feature[0], errors='coerce')
             df['max_torque_rpm'] = pd.to_numeric(new_feature[1], errors='coerce')
@@ -88,7 +89,8 @@ if uploaded_file is not None:
         try:
             if 'engine' in df_user.columns and 'seats' in df_user.columns:
                 for col in ['engine', 'seats']:
-                    df_user[col] = pd.to_numeric(df_user[col], errors='coerce').astype('int')
+                    # Безопасно приводим к числу, затем используем nullable-тип Int64
+                    df_user[col] = pd.to_numeric(df_user[col], errors='coerce').astype('Int64')
             st.success('Столбцы engine и seats приведены к типу int')
         except Exception as e:
             st.warning(f'Не удалось привести engine/seats к целым числам: {e}')
@@ -96,11 +98,14 @@ if uploaded_file is not None:
         try:
             cols_to_fill = ['mileage', 'engine', 'max_power', 'torque', 'seats', 'max_torque_rpm']
             existing_cols = [c for c in cols_to_fill if c in df_user.columns]
-            missing_counts = df_user[existing_cols].isna().sum()
+            
+            numeric_existing = [col for col in existing_cols if pd.api.types.is_numeric_dtype(df_user[col])]
+            
+            missing_counts = df_user[numeric_existing].isna().sum()
             
             if missing_counts.any():
-                medians = df_user[existing_cols].median()
-                df_user[existing_cols] = df_user[existing_cols].fillna(medians)
+                medians = df_user[numeric_existing].median()
+                df_user[numeric_existing] = df_user[numeric_existing].fillna(medians)
                 st.success(f'Пропуски заполнены медианными значениями для: {list(missing_counts[missing_counts > 0].index)}')
             else:
                 st.success('Пропусков в числовых признаках не обнаружено.')
