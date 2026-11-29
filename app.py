@@ -7,6 +7,7 @@ import seaborn as sns
 from sklearn.metrics import r2_score, mean_squared_error
 from sklearn.linear_model import Ridge
 from sklearn.model_selection import GridSearchCV
+
 plt.rcParams.update({'font.size': 8})
 
 @st.cache_resource
@@ -28,9 +29,40 @@ if uploaded_file is not None:
     
     if 'selling_price' in df_user.columns:
         
+        df_user = df_user.drop_duplicates(keep='first')
+        df_user = df_user.reset_index(drop=True)
+        
+        def turn_to_float(df, columns):
+            for col in columns:
+                df[col] = df[col].astype(str).str.replace(r'[^0-9.]', '', regex=True)
+                df[col] = df[col].replace('', np.nan).astype('float')
+            return df
+
+        def turn_to_float_torque(df):
+            new_feature = df['torque'].astype(str).str.replace('at', '@', regex=True) \
+                          .str.replace(r'[^0-9/@.\—]', '', regex=True) \
+                          .str.replace(',', '.', regex=True) \
+                          .str.extract(r'([\d.]+)\s*[@/\—]\s*([\d.]+)')
+            df['torque'] = pd.to_numeric(new_feature[0], errors='coerce')
+            df['max_torque_rpm'] = pd.to_numeric(new_feature[1], errors='coerce')
+            return df
+        
+        cols_to_float = ['mileage', 'engine', 'max_power']
+        df_user = turn_to_float(df_user, [c for c in cols_to_float if c in df_user.columns])
+        if 'torque' in df_user.columns:
+            df_user = turn_to_float_torque(df_user)
+            
+        if 'engine' in df_user.columns and 'seats' in df_user.columns:
+            df_user[['engine', 'seats']] = df_user[['engine', 'seats']].astype('int')
+
+        cols_to_fill = ['mileage', 'engine', 'max_power', 'torque', 'seats', 'max_torque_rpm']
+        cols_to_fill = [c for c in cols_to_fill if c in df_user.columns]
+        medians = df_user[cols_to_fill].median()
+        df_user[cols_to_fill] = df_user[cols_to_fill].fillna(medians)
+
         st.header('2. Разведочный анализ данных (EDA)')
         
-        col_eda1, col_eda2 = st.columns(2) # Разместим графики в две колонки, чтобы экономить место
+        col_eda1, col_eda2 = st.columns(2)
 
         with col_eda1:
             st.subheader('Матрица корреляций (Спирмен)')
@@ -77,7 +109,6 @@ if uploaded_file is not None:
         
         X_user_scaled = scaler.transform(X_user_final) 
         
-        # Обучаем заново наш GridSearchCV на этих данных
         model_template.fit(X_user_scaled, y_user)
         best_model = model_template.best_estimator_
         
