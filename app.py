@@ -26,6 +26,7 @@ uploaded_file = st.file_uploader('Загрузите CSV-файл', type='csv')
 
 if uploaded_file is not None:
     df_user = pd.read_csv(uploaded_file)
+    df_user.columns = df_user.columns.str.strip().str.lower()
     
     if 'selling_price' in df_user.columns:
         
