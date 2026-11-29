@@ -26,27 +26,22 @@ st.title('Предсказание стоимости подержанного �
 st.header('1. Разведочный анализ данных (EDA)')
 st.write('Исследуем распределения числовых признаков и зависимость цены от категориальных.')
 
-st.subheader('Матрица корреляций по Спирмену')
+st.subheader('Матрица корреляций (Спирмен)')
 numeric_cols = df_train.select_dtypes(include=['int64', 'float64']).columns
 corr_matrix = df_train[numeric_cols].corr(method='spearman')
 fig_corr, ax_corr = plt.subplots(figsize=(10, 8))
 sns.heatmap(corr_matrix, annot=True, fmt='.2f', cmap='coolwarm', ax=ax_corr, cbar_kws={'shrink': .8})
 plt.xticks(rotation=45, ha='right')
-plt.title('Корреляционная матрица по Спирмену')
+plt.title('Корреляционная матрица (Спирмен)')
 st.pyplot(fig_corr)
-plt.clf()
 
 st.subheader('Распределение числовых признаков')
-fig_box, ax_box = plt.subplots(figsize=(12, 10))
-df_train.select_dtypes(include=['int64', 'float64']).plot(kind='box', subplots=True, layout=(3, 3), figsize=(12, 10), ax=ax_box)
-plt.tight_layout()
+df_train.select_dtypes(include=['int64', 'float64']).plot(kind='box', subplots=True, layout=(3, 3), figsize=(12, 10))
 st.pyplot(plt.gcf())
-plt.clf()
 
 st.subheader('Средняя цена по категориальным признакам')
 cat_cols = df_train.drop('name', axis=1, errors='ignore').select_dtypes(include=['object']).columns
 cat_cols_to_plot = [col for col in cat_cols if col in ['fuel', 'seller_type', 'transmission', 'owner']]
-
 if cat_cols_to_plot:
     fig_bar, axes = plt.subplots(2, 2, figsize=(15, 10))
     axes = axes.flatten()
@@ -58,7 +53,6 @@ if cat_cols_to_plot:
         axes[i].tick_params(axis='x', rotation=45)
     plt.tight_layout()
     st.pyplot(fig_bar)
-    plt.clf()
 
 st.header('2. Важность признаков')
 
