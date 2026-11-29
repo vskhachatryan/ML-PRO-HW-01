@@ -50,7 +50,7 @@ if uploaded_file is not None:
         cat_cols = df_user.drop('name', axis=1, errors='ignore').select_dtypes(include=['object']).columns
         cat_cols_to_plot = [col for col in cat_cols if col in ['fuel', 'seller_type', 'transmission', 'owner']]
         if cat_cols_to_plot:
-            fig_bar, axes = plt.subplots(2, 2, figsize=(10, 6))
+            fig_bar, axes = plt.subplots(2, 2, figsize=(8, 4))
             axes = axes.flatten()
             for i, col in enumerate(cat_cols_to_plot):
                 sns.barplot(data=df_user, x=col, y='selling_price', hue=col, legend=False, ax=axes[i], palette='Set2')
