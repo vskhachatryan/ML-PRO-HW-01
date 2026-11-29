@@ -29,36 +29,74 @@ if uploaded_file is not None:
     
     if 'selling_price' in df_user.columns:
         
-        df_user = df_user.drop_duplicates(keep='first')
-        df_user = df_user.reset_index(drop=True)
-        
+        initial_rows = len(df_user)
+        df_user = df_user.drop_duplicates(keep='first').reset_index(drop=True)
+        st.info(f'Удалено дубликатов: {initial_rows - len(df_user)}')
+
+        def needs_conversion(df, col):
+            if col not in df.columns:
+                return False
+            if pd.api.types.is_numeric_dtype(df[col]):
+                return df[col].isna().any()
+            return True
+
         def turn_to_float(df, columns):
             for col in columns:
-                df[col] = df[col].astype(str).str.replace(r'[^0-9.]', '', regex=True)
-                df[col] = df[col].replace('', np.nan).astype('float')
+                if col in df.columns:
+                    df[col] = (
+                        df[col]
+                        .astype(str)
+                        .str.replace(r'[^0-9.]', '', regex=True)
+                        .replace('', np.nan)
+                        .astype('float')
+                    )
             return df
 
         def turn_to_float_torque(df):
-            new_feature = df['torque'].astype(str).str.replace('at', '@', regex=True) \
-                          .str.replace(r'[^0-9/@.\—]', '', regex=True) \
-                          .str.replace(',', '.', regex=True) \
-                          .str.extract(r'([\d.]+)\s*[@/\—]\s*([\d.]+)')
-            df['torque'] = pd.to_numeric(new_feature[0], errors='coerce')
-            df['max_torque_rpm'] = pd.to_numeric(new_feature[1], errors='coerce')
-            return df
-        
-        cols_to_float = ['mileage', 'engine', 'max_power']
-        df_user = turn_to_float(df_user, [c for c in cols_to_float if c in df_user.columns])
-        if 'torque' in df_user.columns:
-            df_user = turn_to_float_torque(df_user)
+            if 'torque' not in df.columns:
+                return df
             
+            if not pd.api.types.is_numeric_dtype(df['torque']) or df['torque'].isna().any():
+                df['torque'] = df['torque'].astype(str)
+                new_feature = (
+                    df['torque']
+                    .str.replace('at', '@', regex=True)
+                    .str.replace(r'[^0-9/@.\—]', '', regex=True)
+                    .str.replace(',', '.', regex=True)
+                    .str.extract(r'([\d.]+)\s*[@/\—]\s*([\d.]+)')
+                )
+                df['torque'] = pd.to_numeric(new_feature[0], errors='coerce')
+                df['max_torque_rpm'] = pd.to_numeric(new_feature[1], errors='coerce')
+            return df
+
+        cols_to_float = ['mileage', 'engine', 'max_power']
+        cols_need_fix = [c for c in cols_to_float if needs_conversion(df_user, c)]
+        if cols_need_fix:
+            df_user = turn_to_float(df_user, cols_need_fix)
+
+        if 'torque' in df_user.columns and (
+            not pd.api.types.is_numeric_dtype(df_user['torque']) or 
+            df_user['torque'].isna().any() or 
+            'max_torque_rpm' not in df_user.columns
+        ):
+            df_user = turn_to_float_torque(df_user)
+
         if 'engine' in df_user.columns and 'seats' in df_user.columns:
-            df_user[['engine', 'seats']] = df_user[['engine', 'seats']].astype('int')
+            try:
+                df_user[['engine', 'seats']] = df_user[['engine', 'seats']].astype('int')
+            except ValueError:
+                st.warning('Столбцы engine/seats содержат некорректные значения и не были преобразованы в int.')
 
         cols_to_fill = ['mileage', 'engine', 'max_power', 'torque', 'seats', 'max_torque_rpm']
-        cols_to_fill = [c for c in cols_to_fill if c in df_user.columns]
-        medians = df_user[cols_to_fill].median()
-        df_user[cols_to_fill] = df_user[cols_to_fill].fillna(medians)
+        existing_cols = [c for c in cols_to_fill if c in df_user.columns]
+        missing_counts = df_user[existing_cols].isna().sum()
+        
+        if missing_counts.any():
+            medians = df_user[existing_cols].median()
+            df_user[existing_cols] = df_user[existing_cols].fillna(medians)
+            st.success(f'Пропуски заполнены медианными значениями для: {list(missing_counts[missing_counts > 0].index)}')
+        else:
+            st.success('Пропусков в числовых признаках не обнаружено.')
 
         st.header('2. Разведочный анализ данных (EDA)')
         
