@@ -44,60 +44,68 @@ if uploaded_file is not None:
         def turn_to_float(df, columns):
             for col in columns:
                 if col in df.columns:
-                    df[col] = (
-                        df[col]
-                        .astype(str)
-                        .str.replace(r'[^0-9.]', '', regex=True)
-                        .replace('', np.nan)
-                        .astype('float')
-                    )
+                    cleaned = df[col].astype(str).str.replace(r'[^0-9.]', '', regex=True)
+                    df[col] = pd.to_numeric(cleaned.replace('', np.nan), errors='coerce')
             return df
 
         def turn_to_float_torque(df):
             if 'torque' not in df.columns:
                 return df
             
-            if not pd.api.types.is_numeric_dtype(df['torque']) or df['torque'].isna().any():
-                df['torque'] = df['torque'].astype(str)
-                new_feature = (
-                    df['torque']
-                    .str.replace('at', '@', regex=True)
-                    .str.replace(r'[^0-9/@.\—]', '', regex=True)
-                    .str.replace(',', '.', regex=True)
-                    .str.extract(r'([\d.]+)\s*[@/\—]\s*([\d.]+)')
-                )
-                df['torque'] = pd.to_numeric(new_feature[0], errors='coerce')
-                df['max_torque_rpm'] = pd.to_numeric(new_feature[1], errors='coerce')
+            new_feature = (
+                df['torque'].astype(str)
+                .str.replace('at', '@', regex=True)
+                .str.replace(r'[^0-9/@.\—]', '', regex=True)
+                .str.replace(',', '.', regex=True)
+                .str.extract(r'([\d.]+)\s*[@/\—]\s*([\d.]+)')
+            )
+            df['torque'] = pd.to_numeric(new_feature[0], errors='coerce')
+            df['max_torque_rpm'] = pd.to_numeric(new_feature[1], errors='coerce')
             return df
 
-        cols_to_float = ['mileage', 'engine', 'max_power']
-        cols_need_fix = [c for c in cols_to_float if needs_conversion(df_user, c)]
-        if cols_need_fix:
-            df_user = turn_to_float(df_user, cols_need_fix)
-
-        if 'torque' in df_user.columns and (
-            not pd.api.types.is_numeric_dtype(df_user['torque']) or 
-            df_user['torque'].isna().any() or 
-            'max_torque_rpm' not in df_user.columns
-        ):
-            df_user = turn_to_float_torque(df_user)
-
-        if 'engine' in df_user.columns and 'seats' in df_user.columns:
-            try:
-                df_user[['engine', 'seats']] = df_user[['engine', 'seats']].astype('int')
-            except ValueError:
-                st.warning('Столбцы engine/seats содержат некорректные значения и не были преобразованы в int.')
-
-        cols_to_fill = ['mileage', 'engine', 'max_power', 'torque', 'seats', 'max_torque_rpm']
-        existing_cols = [c for c in cols_to_fill if c in df_user.columns]
-        missing_counts = df_user[existing_cols].isna().sum()
+        st.header('2. Предобработка данных')
         
-        if missing_counts.any():
-            medians = df_user[existing_cols].median()
-            df_user[existing_cols] = df_user[existing_cols].fillna(medians)
-            st.success(f'Пропуски заполнены медианными значениями для: {list(missing_counts[missing_counts > 0].index)}')
-        else:
-            st.success('Пропусков в числовых признаках не обнаружено.')
+        try:
+            cols_to_float = ['mileage', 'engine', 'max_power']
+            cols_need_fix = [c for c in cols_to_float if needs_conversion(df_user, c)]
+            if cols_need_fix:
+                df_user = turn_to_float(df_user, cols_need_fix)
+            st.success('Числовые признаки очищены')
+        except Exception as e:
+            st.error(f'Ошибка очистки числовых признаков: {e}')
+
+        try:
+            if 'torque' in df_user.columns and (
+                not pd.api.types.is_numeric_dtype(df_user['torque']) or 
+                df_user['torque'].isna().any() or 
+                'max_torque_rpm' not in df_user.columns
+            ):
+                df_user = turn_to_float_torque(df_user)
+            st.success('Torque обработан успешно')
+        except Exception as e:
+            st.error(f'Ошибка обработки torque: {e}')
+
+        try:
+            if 'engine' in df_user.columns and 'seats' in df_user.columns:
+                for col in ['engine', 'seats']:
+                    df_user[col] = pd.to_numeric(df_user[col], errors='coerce').astype('int')
+            st.success('Столбцы engine и seats приведены к типу int')
+        except Exception as e:
+            st.warning(f'Не удалось привести engine/seats к целым числам: {e}')
+
+        try:
+            cols_to_fill = ['mileage', 'engine', 'max_power', 'torque', 'seats', 'max_torque_rpm']
+            existing_cols = [c for c in cols_to_fill if c in df_user.columns]
+            missing_counts = df_user[existing_cols].isna().sum()
+            
+            if missing_counts.any():
+                medians = df_user[existing_cols].median()
+                df_user[existing_cols] = df_user[existing_cols].fillna(medians)
+                st.success(f'Пропуски заполнены медианными значениями для: {list(missing_counts[missing_counts > 0].index)}')
+            else:
+                st.success('Пропусков в числовых признаках не обнаружено.')
+        except Exception as e:
+            st.error(f'Ошибка при заполнении пропусков: {e}')
 
         st.header('2. Разведочный анализ данных (EDA)')
         
