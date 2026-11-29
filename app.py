@@ -96,7 +96,7 @@ if uploaded_file is not None:
         weights['AbsWeight'] = weights['Weight'].abs()
         weights = weights.sort_values(by='AbsWeight', ascending=False).head(5)
         
-        fig_w, ax_w = plt.subplots(figsize=(8, 4)) # Уменьшили высоту
+        fig_w, ax_w = plt.subplots(figsize=(6, 2)) 
         sns.barplot(x='Weight', y='Feature', data=weights, ax=ax_w, palette='coolwarm')
         plt.title('Топ-5 самых важных признаков', fontsize=10)
         ax_w.tick_params(labelsize=8)
