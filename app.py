@@ -5,8 +5,8 @@ import pickle
 import matplotlib.pyplot as plt
 import seaborn as sns
 from sklearn.metrics import r2_score, mean_squared_error
+from sklearn.linear_model import Ridge
 from sklearn.model_selection import GridSearchCV
-from sklearn.metrics import r2_score, mean_squared_error
 
 @st.cache_resource
 def load_artifacts():
@@ -16,7 +16,7 @@ def load_artifacts():
 
 model_template, scaler, expected_columns = load_artifacts()
 
-st.set_page_config(page_title='Car Price Predictor', layout='wide')
+st.set_page_config(page_title='Car Price Prediction', layout='wide')
 st.title('Предсказание стоимости подержанного автомобиля')
 
 st.header('1. Загрузка данных и обучение')
@@ -104,15 +104,15 @@ if uploaded_file is not None:
             with col2:
                 engine = st.number_input('Объем двигателя', min_value=600, max_value=4000, value=1200)
                 max_power = st.number_input('Мощность (л.с.)', min_value=30.0, max_value=400.0, value=80.0)
-                mileage = st.number_input('Пробег на литр (mileage)', min_value=0.0, max_value=50.0, value=20.0)
+                mileage = st.number_input('Пробег на литр', min_value=0.0, max_value=50.0, value=20.0)
             with col3:
                 seats = st.selectbox('Количество мест', [4, 5, 6, 7, 8])
                 fuel = st.selectbox('Тип топлива', ['Petrol', 'Diesel', 'LPG', 'CNG'])
                 seller_type = st.selectbox('Тип продавца', ['Individual', 'Dealer', 'Trustmark Dealer'])
                 transmission = st.selectbox('Коробка передач', ['Manual', 'Automatic'])
                 owner = st.selectbox('Владелец', ['First Owner', 'Second Owner', 'Third Owner', 'Fourth & Above Owner'])
-                torque = st.number_input('Крутящий момент (torque)', min_value=0.0, value=150.0)
-                max_torque_rpm = st.number_input('Макс. обороты (max_torque_rpm)', min_value=0.0, value=2000.0)
+                torque = st.number_input('Крутящий момент', min_value=0.0, value=150.0)
+                max_torque_rpm = st.number_input('Макс. обороты', min_value=0.0, value=2000.0)
 
             submitted = st.form_submit_button('Рассчитать цену')
             if submitted:
