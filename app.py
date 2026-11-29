@@ -4,21 +4,20 @@ import numpy as np
 import pickle
 import matplotlib.pyplot as plt
 import seaborn as sns
-from sklearn.linear_model import Ridge
 from sklearn.metrics import r2_score, mean_squared_error
 
 @st.cache_resource
 def load_artifacts():
     with open('model.pkl', 'rb') as f:
         artifacts = pickle.load(f)
-    return artifacts['scaler'], artifacts['columns']
+    return artifacts['model'], artifacts['scaler'], artifacts['columns']
 
-scaler, expected_columns = load_artifacts()
+model, scaler, expected_columns = load_artifacts()
 
 st.set_page_config(page_title='Car Price Predictor', layout='wide')
 st.title('Предсказание стоимости подержанного автомобиля')
 
-st.header('1. Загрузка данных и обучение')
+st.header('1. Загрузка данных и оценка оригинальной модели')
 uploaded_file = st.file_uploader('Загрузите CSV-файл', type='csv')
 
 if uploaded_file is not None:
@@ -54,7 +53,7 @@ if uploaded_file is not None:
             plt.tight_layout()
             st.pyplot(fig_bar)
 
-        st.header('3. Обучение модели на загруженных данных')
+        st.header('3. Оценка качества модели на загруженных данных')
         
         X_user = df_user.drop(columns=['selling_price'])
         y_user = df_user['selling_price']
@@ -67,30 +66,37 @@ if uploaded_file is not None:
         X_user_ohe = pd.get_dummies(X_user, columns=cat_cols_model, drop_first=True)
         X_user_final = X_user_ohe.reindex(columns=expected_columns, fill_value=0)
         
-        X_user_scaled = scaler.fit_transform(X_user_final)
+        X_user_scaled = scaler.transform(X_user_final)
         
-        new_model = Ridge(alpha=1.0)
-        new_model.fit(X_user_scaled, y_user)
-        
-        y_pred = new_model.predict(X_user_scaled)
+        y_pred = model.predict(X_user_scaled)
         r2 = r2_score(y_user, y_pred)
         mse = mean_squared_error(y_user, y_pred)
         
-        st.success('Модель обучена на загруженных данных!')
+        st.success('Оценка произведена с использованием исходной обученной модели.')
         col_m1, col_m2 = st.columns(2)
         col_m1.metric('R²', f'{r2:.3f}')
         col_m2.metric('MSE', f'{mse:,.0f}')
         
-        st.header('4. Важность признаков')
-        coef = new_model.coef_
-        weights = pd.DataFrame({'Feature': expected_columns, 'Weight': coef})
-        weights['AbsWeight'] = weights['Weight'].abs()
-        weights = weights.sort_values(by='AbsWeight', ascending=False).head(15)
+        st.header('4. Важность признаков (Веса оригинальной модели)')
         
-        fig_w, ax_w = plt.subplots(figsize=(10, 6))
-        sns.barplot(x='Weight', y='Feature', data=weights, ax=ax_w, palette='coolwarm')
-        plt.title('Топ-15 самых важных признаков')
-        st.pyplot(fig_w)
+        if hasattr(model, 'best_estimator_'):
+            coef = model.best_estimator_.coef_
+        elif hasattr(model, 'steps'):
+            coef = model.steps[-1][1].coef_
+        elif hasattr(model, 'coef_'):
+            coef = model.coef_
+        else:
+            coef = None
+
+        if coef is not None:
+            weights = pd.DataFrame({'Feature': expected_columns, 'Weight': coef})
+            weights['AbsWeight'] = weights['Weight'].abs()
+            weights = weights.sort_values(by='AbsWeight', ascending=False).head(15)
+            
+            fig_w, ax_w = plt.subplots(figsize=(10, 6))
+            sns.barplot(x='Weight', y='Feature', data=weights, ax=ax_w, palette='coolwarm')
+            plt.title('Топ-15 самых важных признаков')
+            st.pyplot(fig_w)
 
         st.header('5. Прогноз стоимости')
         with st.form('input_form'):
@@ -129,7 +135,7 @@ if uploaded_file is not None:
                 input_final = input_ohe.reindex(columns=expected_columns, fill_value=0)
                 try:
                     input_scaled = scaler.transform(input_final)
-                    prediction = new_model.predict(input_scaled)
+                    prediction = model.predict(input_scaled)
                     st.success(f'Предсказанная цена: {prediction[0]:,.0f} рублей')
                 except Exception as e:
                     st.error(f'Ошибка: {e}')
