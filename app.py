@@ -31,20 +31,20 @@ if uploaded_file is not None:
         st.subheader('Матрица корреляций (Спирмен)')
         numeric_cols = df_user.select_dtypes(include=['int64', 'float64']).columns
         corr_matrix = df_user[numeric_cols].corr(method='spearman')
-        fig_corr, ax_corr = plt.subplots(figsize=(10, 8))
+        fig_corr, ax_corr = plt.subplots(figsize=(6, 4))
         sns.heatmap(corr_matrix, annot=True, fmt='.2f', cmap='coolwarm', ax=ax_corr, cbar_kws={'shrink': .8})
         plt.xticks(rotation=45, ha='right')
         st.pyplot(fig_corr)
 
         st.subheader('Распределение числовых признаков')
-        df_user.select_dtypes(include=['int64', 'float64']).plot(kind='box', subplots=True, layout=(3, 3), figsize=(12, 10))
+        df_user.select_dtypes(include=['int64', 'float64']).plot(kind='box', subplots=True, layout=(3, 3), figsize=(8, 6))
         st.pyplot(plt.gcf())
 
         st.subheader('Средняя цена по категориальным признакам')
         cat_cols = df_user.drop('name', axis=1, errors='ignore').select_dtypes(include=['object']).columns
         cat_cols_to_plot = [col for col in cat_cols if col in ['fuel', 'seller_type', 'transmission', 'owner']]
         if cat_cols_to_plot:
-            fig_bar, axes = plt.subplots(2, 2, figsize=(15, 10))
+            fig_bar, axes = plt.subplots(2, 2, figsize=(10, 6))
             axes = axes.flatten()
             for i, col in enumerate(cat_cols_to_plot):
                 sns.barplot(data=df_user, x=col, y='selling_price', hue=col, legend=False, ax=axes[i], palette='Set2')
@@ -68,7 +68,7 @@ if uploaded_file is not None:
         X_user_ohe = pd.get_dummies(X_user, columns=cat_cols_model, drop_first=True)
         X_user_final = X_user_ohe.reindex(columns=expected_columns, fill_value=0)
         
-        X_user_scaled = scaler.transform(X_user_final) # Используем исходный скалер из pkl
+        X_user_scaled = scaler.transform(X_user_final) 
         
         # Обучаем заново наш GridSearchCV на этих данных
         model_template.fit(X_user_scaled, y_user)
@@ -87,11 +87,11 @@ if uploaded_file is not None:
         coef = best_model.coef_
         weights = pd.DataFrame({'Feature': expected_columns, 'Weight': coef})
         weights['AbsWeight'] = weights['Weight'].abs()
-        weights = weights.sort_values(by='AbsWeight', ascending=False).head(15)
+        weights = weights.sort_values(by='AbsWeight', ascending=False).head(5)
         
-        fig_w, ax_w = plt.subplots(figsize=(10, 6))
+        fig_w, ax_w = plt.subplots(figsize=(8, 5))
         sns.barplot(x='Weight', y='Feature', data=weights, ax=ax_w, palette='coolwarm')
-        plt.title('Топ-15 самых важных признаков')
+        plt.title('Топ-5 самых важных признаков')
         st.pyplot(fig_w)
 
         st.header('5. Прогноз стоимости')
