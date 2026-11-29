@@ -53,7 +53,7 @@ if cat_cols_to_plot:
     st.pyplot(fig_bar)
 
 st.header('2. Загрузка данных и оценка модели')
-uploaded_file = st.file_uploader('Выберите CSV-файл с данными (например, car_train.csv)', type='csv')
+uploaded_file = st.file_uploader('Выберите CSV-файл с данными', type='csv')
 
 if uploaded_file is not None:
     user_df = pd.read_csv(uploaded_file)
