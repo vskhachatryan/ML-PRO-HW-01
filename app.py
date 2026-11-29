@@ -7,6 +7,7 @@ import seaborn as sns
 from sklearn.metrics import r2_score, mean_squared_error
 from sklearn.linear_model import Ridge
 from sklearn.model_selection import GridSearchCV
+plt.rcParams.update({'font.size': 8})
 
 @st.cache_resource
 def load_artifacts():
@@ -28,17 +29,22 @@ if uploaded_file is not None:
     if 'selling_price' in df_user.columns:
         
         st.header('2. Разведочный анализ данных (EDA)')
-        st.subheader('Матрица корреляций (Спирмен)')
-        numeric_cols = df_user.select_dtypes(include=['int64', 'float64']).columns
-        corr_matrix = df_user[numeric_cols].corr(method='spearman')
-        fig_corr, ax_corr = plt.subplots(figsize=(6, 4))
-        sns.heatmap(corr_matrix, annot=True, fmt='.2f', cmap='coolwarm', ax=ax_corr, cbar_kws={'shrink': .8})
-        plt.xticks(rotation=45, ha='right')
-        st.pyplot(fig_corr)
+        
+        col_eda1, col_eda2 = st.columns(2) # Разместим графики в две колонки, чтобы экономить место
 
-        st.subheader('Распределение числовых признаков')
-        df_user.select_dtypes(include=['int64', 'float64']).plot(kind='box', subplots=True, layout=(3, 3), figsize=(8, 6))
-        st.pyplot(plt.gcf())
+        with col_eda1:
+            st.subheader('Матрица корреляций (Спирмен)')
+            numeric_cols = df_user.select_dtypes(include=['int64', 'float64']).columns
+            corr_matrix = df_user[numeric_cols].corr(method='spearman')
+            fig_corr, ax_corr = plt.subplots(figsize=(6, 5))
+            sns.heatmap(corr_matrix, annot=True, fmt='.2f', cmap='coolwarm', ax=ax_corr, cbar_kws={'shrink': .8}, annot_kws={"size": 6})
+            plt.xticks(rotation=45, ha='right')
+            st.pyplot(fig_corr)
+
+        with col_eda2:
+            st.subheader('Распределение числовых признаков')
+            df_user.select_dtypes(include=['int64', 'float64']).plot(kind='box', subplots=True, layout=(3, 3), figsize=(8, 6))
+            st.pyplot(plt.gcf())
 
         st.subheader('Средняя цена по категориальным признакам')
         cat_cols = df_user.drop('name', axis=1, errors='ignore').select_dtypes(include=['object']).columns
@@ -48,10 +54,11 @@ if uploaded_file is not None:
             axes = axes.flatten()
             for i, col in enumerate(cat_cols_to_plot):
                 sns.barplot(data=df_user, x=col, y='selling_price', hue=col, legend=False, ax=axes[i], palette='Set2')
-                axes[i].set_title(f'Средняя цена по: {col}')
-                axes[i].set_xlabel('')
-                axes[i].set_ylabel('Средняя цена')
-                axes[i].tick_params(axis='x', rotation=45)
+                axes[i].set_title(f'Средняя цена по: {col}', fontsize=9)
+                axes[i].set_xlabel('', fontsize=8)
+                axes[i].set_ylabel('Средняя цена', fontsize=8)
+                axes[i].tick_params(axis='x', rotation=45, labelsize=7)
+                axes[i].tick_params(axis='y', labelsize=7)
             plt.tight_layout()
             st.pyplot(fig_bar)
 
@@ -89,9 +96,10 @@ if uploaded_file is not None:
         weights['AbsWeight'] = weights['Weight'].abs()
         weights = weights.sort_values(by='AbsWeight', ascending=False).head(5)
         
-        fig_w, ax_w = plt.subplots(figsize=(8, 5))
+        fig_w, ax_w = plt.subplots(figsize=(8, 4)) # Уменьшили высоту
         sns.barplot(x='Weight', y='Feature', data=weights, ax=ax_w, palette='coolwarm')
-        plt.title('Топ-5 самых важных признаков')
+        plt.title('Топ-5 самых важных признаков', fontsize=10)
+        ax_w.tick_params(labelsize=8)
         st.pyplot(fig_w)
 
         st.header('5. Прогноз стоимости')
