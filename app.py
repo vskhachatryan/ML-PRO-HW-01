@@ -55,7 +55,6 @@ if uploaded_file is not None:
             new_feature = (
                 df['torque'].astype(str)
                 .str.replace('at', '@', regex=True)
-                # Исправлено регулярное выражение: экранируем дефис внутри квадратных скобок или ставим его в конец
                 .str.replace(r'[^0-9/@.\-]', '', regex=True) 
                 .str.replace(',', '.', regex=True)
                 .str.extract(r'([\d.]+)\s*[@/\-]\s*([\d.]+)')
