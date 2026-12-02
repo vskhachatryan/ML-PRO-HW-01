@@ -88,7 +88,6 @@ if uploaded_file is not None:
         try:
             if 'engine' in df_user.columns and 'seats' in df_user.columns:
                 for col in ['engine', 'seats']:
-                    # Безопасно приводим к числу, затем используем nullable-тип Int64
                     df_user[col] = pd.to_numeric(df_user[col], errors='coerce').astype('Int64')
             st.success('Столбцы engine и seats приведены к типу int')
         except Exception as e:
